@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lucky100</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100vh;
+    background: #ffffff;
+    color: #000000;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+
+  /* 화면 상단 조작 바 (인쇄/스샷 시 숨김 가능) */
+  .control-bar {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 10px 14px 6px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: #f5f5f5;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  .control-bar input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 800;
+    border: 2px solid #111111;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #000000;
+    -webkit-appearance: none;
+  }
+  .ctrl-btn {
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #cccccc;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #111111;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctrl-btn.primary {
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
+  }
+
+  /* 레이아웃 커스텀 패널 */
+  .custom-panel {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 12px 14px;
+    background: #fafafa;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 13px;
+  }
+  .custom-panel.hidden { display: none; }
+  .cfg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .cfg-row:last-child { margin-bottom: 0; }
+  .cfg-row label { width: 30%; font-weight: 700; color: #222; }
+  .cfg-row input[type="text"],
+  .cfg-row select {
+    width: 68%;
+    padding: 7px 9px;
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #000000;
+    font-size: 14px;
+  }
+  .cfg-row input[type="range"] { width: 68%; }
+
+  /* 스샷 찍어서 인쇄하기 딱 좋은 깔끔한 티켓 영역 */
+  .ticket-stage {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 18px 20px 28px;
+    background: #ffffff;
+  }
+  .ticket-card {
+    width: 100%;
+    border: 2.5px solid #000000;
+    border-radius: 18px;
+    padding: 24px 20px 20px;
+    background: #ffffff;
+    text-align: center;
+  }
+  .t-title {
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+    color: #000000;
+  }
+  .t-subtitle {
+    margin-top: 6px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #222222;
+  }
+  .t-time {
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #555555;
+    font-variant-numeric: tabular-nums;
+  }
+  .t-divider {
+    margin: 18px 0;
+    border: none;
+    border-top: 2px dashed #222222;
+  }
+  .t-ball-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 165px;
+    margin: 6px 0 14px;
+  }
+  .t-ball {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 144px;
+    height: 144px;
+    border-radius: 50%;
+    border: 5px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    font-size: 74px;
+    font-weight: 900;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .t-ball.filled {
+    background: #000000;
+    color: #ffffff;
+  }
+  .t-ball.square {
+    border-radius: 24px;
+  }
+  .t-ball.none {
+    border: none;
+    background: transparent;
+    width: auto;
+    height: auto;
+    font-size: 88px;
+  }
+  .t-footer {
+    font-size: 17px;
+    font-weight: 800;
+    color: #000000;
+    line-height: 1.3;
+  }
+
+  /* 조작 바 숨김 모드(순수 스샷 모드) */
+  body.clean-mode .control-bar,
+  body.clean-mode .custom-panel {
+    display: none;
+  }
+  body.clean-mode .ticket-stage {
+    padding-top: 32px;
+  }
+  .restore-floating {
+    display: none;
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1px solid #dddddd;
+    background: rgba(255, 255, 255, 0.92);
+    color: #111111;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    cursor: pointer;
+  }
+  body.clean-mode .restore-floating {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+  <div class="control-bar">
+    <input type="tel" inputmode="numeric" pattern="[0-9]*" id="numInput" maxlength="3" placeholder="번호" oninput="onNumChange(this)">
+    <button class="ctrl-btn" onclick="togglePanel()">⚙️ 수정</button>
+    <button class="ctrl-btn primary" onclick="toggleCleanMode()">📷 스샷모드</button>
+  </div>
+
+  <div class="custom-panel hidden" id="customPanel">
+    <div class="cfg-row">
+      <label>제목</label>
+      <input type="text" id="inTitle" value="Lucky100" oninput="saveAndRender()">
+    </div>
+    <div class="cfg-row">
+      <label>부제</label>
+      <input type="text" id="inSubtitle" value="1-5 한빛제 부스" oninput="saveAndRender()">
+    </div>
+    <div class="cfg-row">
+      <label>하단 문구</label>
+      <input type="text" id="inFooter" value="보상 교환까지 간직하세요!" oninput="saveAndRender()">
+    </div>
+    <div class="cfg-row">
+      <label>번호공 모양</label>
+      <select id="inShape" onchange="saveAndRender()">
+        <option value="circle">동그란 공 (흰 배경)</option>
+        <option value="filled">검은 공 (흰 숫자)</option>
+        <option value="square">둥근 사각형</option>
+        <option value="none">테두리 없음</option>
+      </select>
+    </div>
+    <div class="cfg-row">
+      <label>공 크기</label>
+      <input type="range" id="inBallSize" min="100" max="180" value="144" oninput="saveAndRender()">
+    </div>
+    <div class="cfg-row">
+      <label>숫자 크기</label>
+      <input type="range" id="inFontSize" min="48" max="96" value="74" oninput="saveAndRender()">
+    </div>
+    <div class="cfg-row">
+      <label>시간 표시</label>
+      <select id="inShowTime" onchange="saveAndRender()">
+        <option value="yes">표시함</option>
+        <option value="no">숨김</option>
+      </select>
+    </div>
+  </div>
+
+  <main class="ticket-stage">
+    <section class="ticket-card" id="ticketCard">
+      <div class="t-title" id="outTitle">Lucky100</div>
+      <div class="t-subtitle" id="outSubtitle">1-5 한빛제 부스</div>
+      <div class="t-time" id="outTime"></div>
+      <hr class="t-divider">
+      <div class="t-ball-wrap">
+        <div class="t-ball" id="outBall">00</div>
+      </div>
+      <hr class="t-divider">
+      <div class="t-footer" id="outFooter">보상 교환까지 간직하세요!</div>
+    </section>
+  </main>
+
+  <button class="restore-floating" onclick="toggleCleanMode()">⚙️ 메뉴 다시 보기</button>
+
+<script>
+  function updateTime() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    document.getElementById('outTime').textContent = `${hh}:${mm}:${ss}`;
+  }
+
+  function onNumChange(el) {
+    el.value = el.value.replace(/[^0-9]/g, '');
+    render();
+  }
+
+  function togglePanel() {
+    document.getElementById('customPanel').classList.toggle('hidden');
+  }
+
+  function toggleCleanMode() {
+    document.body.classList.toggle('clean-mode');
+  }
+
+  function saveAndRender() {
+    const cfg = {
+      title: document.getElementById('inTitle').value,
+      subtitle: document.getElementById('inSubtitle').value,
+      footer: document.getElementById('inFooter').value,
+      shape: document.getElementById('inShape').value,
+      ballSize: document.getElementById('inBallSize').value,
+      fontSize: document.getElementById('inFontSize').value,
+      showTime: document.getElementById('inShowTime').value
+    };
+    try {
+      localStorage.setItem('lucky100_clean_cfg', JSON.stringify(cfg));
+    } catch (e) {}
+    render();
+  }
+
+  function loadCfg() {
+    try {
+      const raw = localStorage.getItem('lucky100_clean_cfg');
+      if (!raw) return;
+      const cfg = JSON.parse(raw);
+      if (cfg.title !== undefined) document.getElementById('inTitle').value = cfg.title;
+      if (cfg.subtitle !== undefined) document.getElementById('inSubtitle').value = cfg.subtitle;
+      if (cfg.footer !== undefined) document.getElementById('inFooter').value = cfg.footer;
+      if (cfg.shape) document.getElementById('inShape').value = cfg.shape;
+      if (cfg.ballSize) document.getElementById('inBallSize').value = cfg.ballSize;
+      if (cfg.fontSize) document.getElementById('inFontSize').value = cfg.fontSize;
+      if (cfg.showTime) document.getElementById('inShowTime').value = cfg.showTime;
+    } catch (e) {}
+  }
+
+  function render() {
+    const title = document.getElementById('inTitle').value;
+    const subtitle = document.getElementById('inSubtitle').value;
+    const footer = document.getElementById('inFooter').value;
+    const shape = document.getElementById('inShape').value;
+    const ballSize = parseInt(document.getElementById('inBallSize').value, 10) || 144;
+    const fontSize = parseInt(document.getElementById('inFontSize').value, 10) || 74;
+    const showTime = document.getElementById('inShowTime').value;
+
+    const outTitle = document.getElementById('outTitle');
+    const outSubtitle = document.getElementById('outSubtitle');
+    const outTime = document.getElementById('outTime');
+    const outBall = document.getElementById('outBall');
+    const outFooter = document.getElementById('outFooter');
+
+    outTitle.textContent = title;
+    outTitle.style.display = title.trim() ? 'block' : 'none';
+
+    outSubtitle.textContent = subtitle;
+    outSubtitle.style.display = subtitle.trim() ? 'block' : 'none';
+
+    outTime.style.display = showTime === 'yes' ? 'block' : 'none';
+
+    const rawNum = document.getElementById('numInput').value;
+    outBall.textContent = rawNum ? String(rawNum).padStart(2, '0') : '00';
+
+    outBall.className = 't-ball';
+    if (shape === 'filled') outBall.classList.add('filled');
+    else if (shape === 'square') outBall.classList.add('square');
+    else if (shape === 'none') outBall.classList.add('none');
+
+    if (shape === 'none') {
+      outBall.style.width = 'auto';
+      outBall.style.height = 'auto';
+    } else {
+      outBall.style.width = ballSize + 'px';
+      outBall.style.height = ballSize + 'px';
+    }
+    outBall.style.fontSize = fontSize + 'px';
+
+    outFooter.textContent = footer;
+    outFooter.style.display = footer.trim() ? 'block' : 'none';
+  }
+
+  loadCfg();
+  updateTime();
+  render();
+  setInterval(updateTime, 1000);
+</script>
+</body>
+</html>
